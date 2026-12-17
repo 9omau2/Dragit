@@ -87,12 +87,6 @@
     selectionButton.title = '선택한 글 번역';
     selectionButton.setAttribute('aria-label', '선택한 글 번역');
     selectionButton.textContent = '文A';
-    selectionButton.addEventListener('pointerdown', event => event.preventDefault());
-    selectionButton.addEventListener('click', () => {
-      const selection = pendingSelection;
-      hideSelectionButton();
-      if (selection) translate(selection.text, '선택한 글', '', selection.anchor, selection.codeTerms, selection.formatting, selection.themeSamples);
-    });
     iconRoot.append(selectionButton);
     document.documentElement.append(iconHost);
   }
@@ -477,6 +471,21 @@
       status.hidden = false;
       status.textContent = '현재 화면에 번역할 글이 없습니다. 원하는 글을 드래그해주세요.';
     }
+  }
+
+  // The icon lives outside page modals, so their outside-click handlers would
+  // close the modal. Handle it on window capture, before any document listener.
+  for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'touchstart', 'touchend', 'click']) {
+    window.addEventListener(type, event => {
+      if (!iconHost || !event.composedPath().includes(iconHost)) return;
+      event.stopImmediatePropagation();
+      // Keep the page selection and focus where they are.
+      if (type === 'pointerdown' || type === 'mousedown') event.preventDefault();
+      if (type !== 'click') return;
+      const selection = pendingSelection;
+      hideSelectionButton();
+      if (selection) translate(selection.text, '선택한 글', '', selection.anchor, selection.codeTerms, selection.formatting, selection.themeSamples);
+    }, true);
   }
 
   document.addEventListener('pointerdown', event => {
